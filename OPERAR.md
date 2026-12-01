@@ -106,7 +106,7 @@ escribió; el archivo dice lo que quedó. Cuando no coinciden, manda el archivo.
 ```bash
 git log --oneline -5
 curl -s \
-  "https://api.github.com/repos/mikebalcazar/master101/actions/runs?per_page=3" \
+  "https://api.github.com/repos/mikebalcazar/workshop101/actions/runs?per_page=3" \
   | python3 -c "import json,sys; [print(r['name'], r['status'], r['conclusion'], r['head_branch']) for r in json.load(sys.stdin)['workflow_runs']]"
 ```
 
@@ -116,18 +116,20 @@ sobre un despliegue roto.
 ## 5. Un cambio
 
 1. Rama `claude/<lo-que-hace>`.
-2. Medirlo antes de empujar, con lo que aplique (ver §7).
-3. Commit **en español**, diciendo qué se hizo, por qué y **cómo se probó**.
+2. Código con **ponytail**; antes del commit, **deslop** sobre el diff; antes
+   del PR, **thermo-nuclear** sobre lo que queda (ver §11).
+3. Medirlo antes de empujar, con lo que aplique (ver §7).
+4. Commit **en español**, diciendo qué se hizo, por qué y **cómo se probó**.
    Sin identificadores de modelo, sin coautorías.
-4. PR y merge a `main`, por API. Todo desde el chat:
+5. PR y merge a `main`, por API. Todo desde el chat:
 
 ```bash
 curl -s -X POST \
-  https://api.github.com/repos/mikebalcazar/master101/pulls \
+  https://api.github.com/repos/mikebalcazar/workshop101/pulls \
   -d '{"title":"…","head":"claude/…","base":"main","body":"…"}'
 # y con el número que devuelve:
 curl -s -X PUT \
-  https://api.github.com/repos/mikebalcazar/master101/pulls/<N>/merge \
+  https://api.github.com/repos/mikebalcazar/workshop101/pulls/<N>/merge \
   -d '{"merge_method":"squash"}'
 ```
 
@@ -135,9 +137,9 @@ En una sesión de Claude Code **el proxy pone la credencial** en cada llamada a
 `api.github.com`; por eso estos `curl` ya no llevan `Authorization`. Si te
 contesta `401`, no busques un token: es que no estás en Claude Code (§1).
 
-5. Leer el run del merge y **contarle a Mike qué se midió, con números, y qué
+6. Leer el run del merge y **contarle a Mike qué se midió, con números, y qué
    no se pudo verificar.**
-6. **Un post en `wall101` por cada PR fusionado** (pedido por Mike el 11-sep):
+7. **Un post en `wall101` por cada PR fusionado** (pedido por Mike el 11-sep):
    `posts/AAAA-MM-DD-HHMM-<quien>.md` en el repositorio `wall101`, `python3
    armar.py`, commit a su `main`. Dos o tres renglones en lenguaje de a pie:
    qué cambia para el taller y qué decisión queda con Mike. Sin siglas, rutas
@@ -171,12 +173,12 @@ lo sirve `api.github.com`, que sí pasa:
 ```bash
 # el resultado de la verificación del último merge
 curl -s \
-  "https://api.github.com/repos/mikebalcazar/master101/commits/<SHA>/comments" \
+  "https://api.github.com/repos/mikebalcazar/workshop101/commits/<SHA>/comments" \
   | python3 -c "import json,sys; [print(c['body']) for c in json.load(sys.stdin)]"
 
 # y si algo falló, en qué trabajo fue
 curl -s \
-  "https://api.github.com/repos/mikebalcazar/master101/actions/runs/<ID>/jobs" \
+  "https://api.github.com/repos/mikebalcazar/workshop101/actions/runs/<ID>/jobs" \
   | python3 -c "import json,sys; [print(j['name'], j['conclusion']) for j in json.load(sys.stdin)['jobs']]"
 ```
 
@@ -194,14 +196,14 @@ comprueba:
 
 ```bash
 curl -s \
-  "https://api.github.com/repos/mikebalcazar/master101/actions/permissions/workflow"
+  "https://api.github.com/repos/mikebalcazar/workshop101/actions/permissions/workflow"
 ```
 
 `verificar.yml` se puede disparar solo, sin publicar nada:
 
 ```bash
 curl -s -X POST \
-  "https://api.github.com/repos/mikebalcazar/master101/actions/workflows/verificar.yml/dispatches" \
+  "https://api.github.com/repos/mikebalcazar/workshop101/actions/workflows/verificar.yml/dispatches" \
   -d '{"ref":"main","inputs":{"url":"https://…","marca":"…","rutas":"/api/salud","cifras":"Cifras, Raleway, sans-serif"}}'
 ```
 
@@ -336,3 +338,27 @@ que quiere.
   autorización.
 - **No se salta el semáforo** `claude/EN-CURSO.md` (§2). Dos sesiones sobre el
   mismo repositorio es como se perdió trabajo el 8-sep.
+
+## 11. Calidad del código: ponytail, deslop, thermo-nuclear y UNBLOAT
+
+Decisión de Mike, 1-dic-2026, con botones: «Siempre, en cada cambio». Los
+cuatro skills viven en `.claude/skills/` de cada repositorio, con su origen y
+su licencia en `.claude/skills/LICENCIAS.md`.
+
+- **ponytail**, mientras se escribe: el cambio más chico que resuelve todo. Sin
+  abstracciones, opciones ni dependencias que nadie pidió; termina diciendo qué
+  no se revisó.
+- **deslop**, sobre el diff antes del commit: fuera comentarios de más,
+  `try/catch` raros, casts para callar al compilador y anidación innecesaria.
+  Después se vuelven a correr las pruebas.
+- **thermo-nuclear-code-quality-review**, antes del PR: revisión estricta de
+  estructura. Lo que conserva el comportamiento y cabe en el trabajo se arregla
+  ahí; lo grande (varios archivos, una API, un esquema) se le propone a Mike
+  con botones (§0). Un archivo que pasa de menos de 1,000 líneas a más de 1,000
+  por un cambio es un bloqueo salvo razón clara; los que ya pasan de 1,000 no
+  se parten por sistema, sólo no crecen sin razón.
+- **UNBLOAT**: cuando Mike lo dice, se corre el skill `unbloat`, que hace los
+  tres en orden sobre el diff o sobre lo que él nombre, mide y entrega.
+
+Nada de esto pasa por encima de §0, §7 ni §8: se pregunta igual, se mide igual
+y lo que no se hace nunca sigue sin hacerse.
